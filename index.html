@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>QA Sprint Reporter</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root {
+  --bg:#f0f2f7;
+  --surface:#ffffff;
+  --surface2:#f7f8fc;
+  --border:#e2e6f0;
+  --border2:#d0d5e8;
+  --accent:#2d5be3;
+  --accent-light:#eef2fd;
+  --green:#18b87a;
+  --green-light:#e6f9f2;
+  --orange:#f59e0b;
+  --orange-light:#fef3cd;
+  --red:#ef4444;
+  --red-light:#fef2f2;
+  --purple:#7c3aed;
+  --purple-light:#f3eefe;
+  --text:#0f1629;
+  --text2:#4b5577;
+  --muted:#8b93b0;
+  --font:'Cabinet Grotesk',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --radius:14px;
+  --shadow:0 2px 12px rgba(15,22,41,0.08);
+  --shadow-lg:0 8px 32px rgba(15,22,41,0.12);
+}
+
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh}
+
+/* TOPBAR */
+.topbar{
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  padding:0 32px;
+  display:flex;align-items:center;gap:16px;height:60px;
+  position:sticky;top:0;z-index:100;
+}
+.logo{font-size:17px;font-weight:900;letter-spacing:-0.5px;color:var(--text)}
+.logo span{color:var(--accent)}
+.topbar-badge{
+  background:var(--accent);color:#fff;
+  font-size:10px;font-weight:700;letter-spacing:1.5px;
+  padding:3px 10px;border-radius:20px;text-transform:uppercase;
+}
+.tab-group{display:flex;gap:4px;margin-left:auto}
+.tab{
+  padding:7px 16px;border-radius:8px;font-size:13px;font-weight:600;
+  cursor:pointer;border:none;background:transparent;color:var(--muted);
+  transition:background .15s,color .15s;
+}
+.tab:hover{background:var(--surface2);color:var(--text)}
+.tab.active{background:var(--accent-light);color:var(--accent)}
+
+/* MAIN */
+.page{display:none;padding:28px 32px;max-width:1080px;margin:0 auto}
+.page.active{display:block}
+
+/* CARDS */
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:24px;margin-bottom:20px;
+  box-shadow:var(--shadow);
+}
+.card-title{
+  font-size:13px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--muted);margin-bottom:16px;
+}
+
+/* UPLOAD ZONE */
+.upload-zone{
+  border:2px dashed var(--border2);border-radius:12px;
+  padding:44px;text-align:center;cursor:pointer;
+  transition:border-color .2s,background .2s;
+  background:var(--surface2);
+}
+.upload-zone:hover,.upload-zone.drag{
+  border-color:var(--accent);background:var(--accent-light);
+}
+.upload-zone .uz-icon{font-size:40px;margin-bottom:12px}
+.upload-zone h2{font-size:16px;font-weight:800;margin-bottom:6px}
+.upload-zone p{font-size:13px;color:var(--muted);font-family:var(--mono)}
+input[type=file]{display:none}
+
+/* FILE PILL */
+.file-pill{
+  display:flex;align-items:center;gap:12px;
+  background:var(--green-light);border:1px solid rgba(24,184,122,.25);
+  border-radius:10px;padding:12px 16px;margin-bottom:16px;
+}
+.file-pill .fp-icon{font-size:20px}
+.file-pill .fp-info strong{display:block;font-size:14px;font-weight:700}
+.file-pill .fp-info span{font-size:12px;color:var(--muted);font-family:var(--mono)}
+
+/* FORM ELEMENTS */
+.field{margin-bottom:14px}
+.field label{
+  display:block;font-size:11px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--muted);margin-bottom:6px;
+}
+.field select,.field input[type=text]{
+  width:100%;background:var(--surface2);border:1px solid var(--border2);
+  border-radius:8px;padding:10px 12px;color:var(--text);
+  font-family:var(--font);font-size:14px;outline:none;
+  transition:border-color .2s;
+}
+.field select:focus,.field input:focus{border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+
+/* PILLS */
+.pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.cpill{
+  display:flex;align-items:center;gap:6px;
+  background:var(--surface2);border:1.5px solid var(--border2);
+  border-radius:20px;padding:6px 14px;cursor:pointer;
+  font-size:12px;font-weight:600;font-family:var(--mono);
+  transition:all .15s;user-select:none;
+}
+.cpill input{display:none}
+.cpill.on{border-color:var(--green);background:var(--green-light);color:var(--green)}
+
+/* BUTTONS */
+.btn{
+  background:var(--accent);color:#fff;border:none;border-radius:9px;
+  padding:11px 22px;font-family:var(--font);font-weight:700;font-size:14px;
+  cursor:pointer;transition:opacity .15s,transform .1s;display:inline-flex;
+  align-items:center;gap:8px;
+}
+.btn:hover{opacity:.88}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:transparent;border:1.5px solid var(--border2);color:var(--text2)}
+.btn.ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn.green{background:var(--green)}
+.btn.sm{padding:7px 14px;font-size:12px;border-radius:7px}
+
+/* PROGRESS */
+.progress-wrap{margin-bottom:20px}
+.progress-label{font-size:12px;color:var(--muted);font-family:var(--mono);margin-bottom:6px}
+.progress-track{background:var(--surface2);border-radius:4px;height:4px;overflow:hidden}
+.progress-bar{height:4px;background:linear-gradient(90deg,var(--accent),var(--green));
+  border-radius:4px;width:0%;transition:width .4s ease}
+
+/* STAT CARDS */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:18px;box-shadow:var(--shadow);
+}
+.stat-card .sc-label{font-size:11px;font-weight:700;letter-spacing:1.2px;
+  text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.stat-card .sc-value{font-size:28px;font-weight:900;line-height:1}
+.stat-card .sc-sub{font-size:12px;color:var(--muted);font-family:var(--mono);margin-top:4px}
+.stat-card.blue .sc-value{color:var(--accent)}
+.stat-card.green .sc-value{color:var(--green)}
+.stat-card.orange .sc-value{color:var(--orange)}
+.stat-card.red .sc-value{color:var(--red)}
+
+/* CHARTS */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+@media(max-width:720px){.chart-grid{grid-template-columns:1fr}}
+.chart-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);
+}
+.chart-card h4{font-size:13px;font-weight:700;color:var(--text2);margin-bottom:16px}
+.chart-wrap{position:relative;height:200px}
+
+/* REPORT TEXT */
+.report-text{
+  font-family:var(--mono);font-size:13px;line-height:1.9;
+  color:var(--text2);white-space:pre-wrap;word-break:break-word;
+}
+.report-text h2{
+  font-family:var(--font);color:var(--accent);font-size:16px;
+  font-weight:800;margin:20px 0 8px;
+}
+.report-text h3{
+  font-family:var(--font);color:var(--text);font-size:14px;
+  font-weight:700;margin:14px 0 6px;
+}
+.report-text strong{color:var(--text);font-weight:700}
+.report-text hr{border:none;border-top:1px solid var(--border);margin:16px 0}
+.report-text ul{padding-left:20px}
+.report-text li{margin:4px 0}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px;max-height:240px;overflow-y:auto}
+table{width:100%;border-collapse:collapse;font-size:12px;font-family:var(--mono)}
+thead th{
+  background:var(--surface2);color:var(--text2);padding:10px 14px;
+  text-align:left;white-space:nowrap;border-bottom:1px solid var(--border);
+  position:sticky;top:0;font-weight:700;font-size:11px;letter-spacing:.8px;
+}
+tbody tr{border-bottom:1px solid rgba(226,230,240,.6)}
+tbody tr:hover{background:var(--accent-light)}
+tbody td{padding:8px 14px;color:var(--text2);white-space:nowrap}
+tbody td:first-child{color:var(--text);font-weight:600}
+
+/* REPORT LIST */
+.report-list{display:flex;flex-direction:column;gap:12px}
+.report-item{
+  display:flex;align-items:flex-start;gap:14px;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:10px;padding:14px 16px;cursor:pointer;
+  transition:border-color .15s,background .15s;
+}
+.report-item:hover{border-color:var(--accent);background:var(--accent-light)}
+.report-item .ri-icon{font-size:22px;flex-shrink:0;margin-top:2px}
+.report-item .ri-body strong{display:block;font-size:14px;font-weight:700;margin-bottom:3px}
+.report-item .ri-body span{font-size:12px;color:var(--muted);font-family:var(--mono)}
+.report-item .ri-date{
+  margin-left:auto;font-size:11px;color:var(--muted);
+  font-family:var(--mono);white-space:nowrap;padding-top:2px;
+}
+
+/* EMPTY STATE */
+.empty{
+  text-align:center;padding:48px;color:var(--muted);
+}
+.empty .e-icon{font-size:40px;margin-bottom:12px}
+.empty p{font-size:14px}
+
+/* SHARED BADGE */
+.shared-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--green-light);color:var(--green);
+  border:1px solid rgba(24,184,122,.3);border-radius:20px;
+  font-size:11px;font-weight:700;padding:4px 12px;font-family:var(--mono);
+}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:24px;right:24px;
+  background:var(--text);color:#fff;border-radius:10px;
+  padding:12px 20px;font-size:13px;font-weight:600;
+  opacity:0;transform:translateY(8px);
+  transition:opacity .25s,transform .25s;z-index:999;
+  pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+.hidden{display:none!important}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ml-auto{margin-left:auto}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">QA<span>Sprint</span></div>
+  <div class="topbar-badge">Reporter</div>
+  <div class="tab-group">
+    <button class="tab active" onclick="switchTab('upload')">📊 Cargar datos</button>
+    <button class="tab" onclick="switchTab('report')" id="tabReport">📋 Reporte</button>
+    <button class="tab" onclick="switchTab('team')" id="tabTeam">👥 Equipo</button>
+  </div>
+</div>
+
+<!-- ═══════════════════ TAB: UPLOAD ═══════════════════ -->
+<div class="page active" id="page-upload">
+
+  <div class="card">
+    <div class="card-title">1 — Cargar Excel</div>
+
+    <div id="uploadZone" class="upload-zone" onclick="document.getElementById('fi').click()">
+      <div class="uz-icon">📊</div>
+      <h2>Arrastra tu Excel o haz clic aquí</h2>
+      <p>.xlsx · .xls · .csv — procesado localmente en tu navegador</p>
+      <input type="file" id="fi" accept=".xlsx,.xls,.csv" onchange="handleFile(this.files[0])"/>
+    </div>
+
+    <div id="filePill" class="file-pill hidden">
+      <div class="fp-icon">✅</div>
+      <div class="fp-info">
+        <strong id="fpName">—</strong>
+        <span id="fpStats">—</span>
+      </div>
+      <button class="btn ghost sm ml-auto" onclick="resetFile()">Cambiar</button>
+    </div>
+
+    <div id="sheetRow" class="field hidden">
+      <label>Hoja de datos</label>
+      <select id="sheetSel" onchange="loadSheet()"></select>
+    </div>
+  </div>
+
+  <div id="previewCard" class="card hidden">
+    <div class="row" style="margin-bottom:14px">
+      <div class="card-title" style="margin:0">Vista previa</div>
+      <div id="previewPills" class="row" style="gap:6px"></div>
+    </div>
+    <div class="table-wrap"><table id="previewTbl"></table></div>
+  </div>
+
+  <div id="configCard" class="card hidden">
+    <div class="card-title">2 — Configurar reporte</div>
+    <div class="grid2">
+      <div class="field">
+        <label>Tipo de reporte</label>
+        <select id="rType">
+          <option value="ejecutivo">Resumen ejecutivo del sprint</option>
+          <option value="calidad">Análisis de calidad (bugs/defectos)</option>
+          <option value="velocidad">Métricas de velocidad QA</option>
+          <option value="comparativo">Comparativo entre sprints</option>
+          <option value="completo">Reporte completo</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Sprint</label>
+        <input type="text" id="rSprint" placeholder="Ej: Sprint 12  (o 'todos')"/>
+      </div>
+    </div>
+    <div class="field">
+      <label>Secciones</label>
+      <div class="pill-row" id="pillRow">
+        <label class="cpill on"><input type="checkbox" value="kpis" checked/> KPIs</label>
+        <label class="cpill on"><input type="checkbox" value="bugs" checked/> Bugs</label>
+        <label class="cpill on"><input type="checkbox" value="qa_perf" checked/> Desempeño QA</label>
+        <label class="cpill on"><input type="checkbox" value="tendencias" checked/> Tendencias</label>
+        <label class="cpill"><input type="checkbox" value="riesgos"/> Riesgos</label>
+        <label class="cpill"><input type="checkbox" value="recomendaciones"/> Recomendaciones</label>
+      </div>
+    </div>
+  </div>
+
+  <div id="progressWrap" class="progress-wrap hidden">
+    <div class="progress-label" id="progMsg">Analizando datos...</div>
+    <div class="progress-track"><div class="progress-bar" id="progBar"></div></div>
+  </div>
+
+  <div id="genRow" class="hidden" style="display:none;justify-content:flex-end;gap:10px;margin-bottom:24px">
+    <button class="btn" id="genBtn" onclick="generate()">✦ Generar reporte con Claude</button>
+  </div>
+
+</div>
+
+<!-- ═══════════════════ TAB: REPORT ═══════════════════ -->
+<div class="page" id="page-report">
+
+  <div id="reportEmpty" class="card">
+    <div class="empty">
+      <div class="e-icon">📋</div>
+      <p>Aún no se ha generado ningún reporte.<br>Ve a <strong>Cargar datos</strong> para comenzar.</p>
+    </div>
+  </div>
+
+  <div id="reportContent" class="hidden">
+
+    <div class="row" style="margin-bottom:20px">
+      <div>
+        <div style="font-size:22px;font-weight:900;letter-spacing:-.5px" id="rTitle">—</div>
+        <div style="font-size:13px;color:var(--muted);font-family:var(--mono);margin-top:3px" id="rMeta">—</div>
+      </div>
+      <div class="ml-auto row" style="gap:8px">
+        <span class="shared-badge">🌐 Compartido con el equipo</span>
+        <button class="btn ghost sm" onclick="copyReport()">Copiar texto</button>
+      </div>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stat-grid" id="statGrid"></div>
+
+    <!-- CHARTS -->
+    <div class="chart-grid" id="chartGrid"></div>
+
+    <!-- REPORT TEXT -->
+    <div class="card">
+      <div class="card-title">Análisis detallado — Claude</div>
+      <div class="report-text" id="reportText"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════ TAB: TEAM ═══════════════════ -->
+<div class="page" id="page-team">
+
+  <div class="card">
+    <div class="row" style="margin-bottom:16px">
+      <div class="card-title" style="margin:0">Reportes guardados del equipo</div>
+      <span class="shared-badge ml-auto">🌐 Storage compartido</span>
+    </div>
+    <div id="teamList"></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────
+let wb = null, headers = [], rows = [], rawReport = '', chartInstances = [];
+
+// ─── DRAG & DROP ──────────────────────────────────────
+const uz = document.getElementById('uploadZone');
+uz.addEventListener('dragover', e => { e.preventDefault(); uz.classList.add('drag'); });
+uz.addEventListener('dragleave', () => uz.classList.remove('drag'));
+uz.addEventListener('drop', e => { e.preventDefault(); uz.classList.remove('drag'); if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+// ─── PILL TOGGLE ─────────────────────────────────────
+document.querySelectorAll('.cpill').forEach(p => {
+  p.addEventListener('click', () => { setTimeout(() => p.classList.toggle('on', p.querySelector('input').checked), 0); });
+});
+
+// ─── FILE HANDLING ───────────────────────────────────
+function handleFile(file) {
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      wb = XLSX.read(e.target.result, { type:'array' });
+      document.getElementById('fpName').textContent = file.name;
+      setupSheets();
+      show('filePill'); show('sheetRow'); hide('uploadZone');
+    } catch(err) { toast('Error al leer el archivo: ' + err.message, true); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function setupSheets() {
+  const sel = document.getElementById('sheetSel');
+  sel.innerHTML = '';
+  wb.SheetNames.forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; sel.appendChild(o); });
+  loadSheet();
+}
+
+function loadSheet() {
+  const ws = wb.Sheets[document.getElementById('sheetSel').value];
+  const json = XLSX.utils.sheet_to_json(ws, { header:1, defval:'' });
+  if (!json.length) return;
+  headers = json[0].map(h => String(h));
+  rows = json.slice(1).filter(r => r.some(c => c !== ''));
+  document.getElementById('fpStats').textContent = `${rows.length} filas · ${headers.length} columnas`;
+  renderPreview();
+  renderPills();
+  show('previewCard'); show('configCard');
+  const gr = document.getElementById('genRow');
+  gr.style.display = 'flex'; gr.classList.remove('hidden');
+}
+
+function renderPreview() {
+  const t = document.getElementById('previewTbl');
+  const preview = rows.slice(0, 5);
+  t.innerHTML = '<thead><tr>' + headers.map(h=>`<th>${h}</th>`).join('') + '</tr></thead>'
+    + '<tbody>' + preview.map(r => '<tr>' + headers.map((_,i) => `<td>${r[i]??''}</td>`).join('') + '</tr>').join('') + '</tbody>';
+}
+
+function renderPills() {
+  const pp = document.getElementById('previewPills');
+  const unique0 = new Set(rows.map(r=>r[0]).filter(v=>v!=='')).size;
+  pp.innerHTML = `
+    <span style="background:var(--accent-light);color:var(--accent);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;font-family:var(--mono)">${rows.length} registros</span>
+    <span style="background:var(--green-light);color:var(--green);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;font-family:var(--mono)">${headers.length} columnas</span>
+    <span style="background:var(--orange-light);color:var(--orange);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;font-family:var(--mono)">${unique0} Jiras únicos</span>
+  `;
+}
+
+function resetFile() {
+  wb=null; headers=[]; rows=[];
+  show('uploadZone');
+  hide('filePill'); hide('sheetRow'); hide('previewCard'); hide('configCard');
+  const gr=document.getElementById('genRow'); gr.style.display='none';
+  document.getElementById('fi').value='';
+}
+
+// ─── DATA SUMMARY ────────────────────────────────────
+function buildSummary() {
+  const h = headers.join(' | ');
+  const r = rows.slice(0, 150).map(row => headers.map((_,i)=>String(row[i]??'')).join(' | ')).join('\n');
+  return `COLUMNAS:\n${h}\n\nDATA (${Math.min(rows.length,150)} de ${rows.length} filas):\n${r}`;
+}
+
+function getChecked() {
+  return Array.from(document.querySelectorAll('.cpill input:checked')).map(cb=>cb.value);
+}
+
+// ─── GENERATE ────────────────────────────────────────
+async function callClaude(prompt, maxTokens = 4000) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: maxTokens,
+      messages: [{ role: 'user', content: prompt }]
+    })
+  });
+  if (!res.ok) throw new Error(`API error ${res.status}`);
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message);
+  return data.content?.find(b => b.type === 'text')?.text || '';
+}
+
+function extractJSON(text) {
+  // Try direct parse first
+  try { return JSON.parse(text.trim()); } catch {}
+  // Strip markdown fences
+  const stripped = text.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+  try { return JSON.parse(stripped); } catch {}
+  // Extract first {...} block
+  const match = stripped.match(/\{[\s\S]*\}/);
+  if (match) {
+    try { return JSON.parse(match[0]); } catch {}
+  }
+  return null;
+}
+
+async function generate() {
+  if (!rows.length) return toast('Primero carga un archivo Excel', true);
+  const type = document.getElementById('rType').value;
+  const sprint = document.getElementById('rSprint').value.trim() || 'todos';
+  const sections = getChecked();
+  const typeLabels = {
+    ejecutivo:'Resumen ejecutivo', calidad:'Análisis de calidad',
+    velocidad:'Métricas de velocidad', comparativo:'Comparativo de sprints', completo:'Reporte completo'
+  };
+
+  show('progressWrap');
+  document.getElementById('genBtn').disabled = true;
+  animateProgress(['Leyendo datos del Excel...','Calculando métricas...','Claude analizando patrones...','Construyendo visualizaciones...']);
+
+  const dataSummary = buildSummary();
+
+  // ── LLAMADA 1: KPIs + Gráficas (JSON estructurado) ──
+  const promptJSON = `Eres un experto en QA y métricas ágiles. Analiza estos datos de sprint y responde ÚNICAMENTE con un objeto JSON válido, sin texto adicional, sin markdown, sin explicaciones.
+
+TIPO: ${typeLabels[type]}
+SPRINT: ${sprint}
+
+${dataSummary}
+
+JSON requerido (responde SOLO esto, nada más):
+{"title":"título corto del reporte","meta":"sprint analizado · fecha actual","kpis":[{"label":"nombre","value":"valor calculado","sub":"descripción","color":"blue"}],"charts":[{"title":"título","type":"bar","labels":["a","b"],"datasets":[{"label":"serie","data":[1,2],"color":"accent"}]}]}
+
+REGLAS ESTRICTAS:
+- kpis: exactamente 4 objetos con métricas reales del dataset. color puede ser: blue, green, orange, red
+- charts: exactamente 2 gráficas relevantes según los datos. type puede ser: bar, line, pie, doughnut. color: accent, green, orange, red, purple
+- Calcula valores reales contando/sumando filas del dataset
+- Solo JSON, cero texto extra`;
+
+  // ── LLAMADA 2: Análisis narrativo (texto libre) ──
+  const promptAnalysis = `Eres un experto en QA y métricas ágiles. Analiza los siguientes datos de sprint QA y escribe un reporte detallado en español.
+
+TIPO DE REPORTE: ${typeLabels[type]}
+SPRINT: ${sprint}
+SECCIONES REQUERIDAS: ${sections.join(', ')}
+
+${dataSummary}
+
+Escribe el análisis en markdown con estas secciones:
+## Resumen del Sprint
+## Métricas de Calidad
+## Desempeño del Equipo QA
+## Hallazgos Clave
+## Recomendaciones
+
+Usa **negritas** para destacar números y hallazgos importantes. Sé específico con cifras reales del dataset.`;
+
+  try {
+    setProgress(30, 'Generando métricas y gráficas...');
+    const jsonText = await callClaude(promptJSON, 1000);
+    const parsed = extractJSON(jsonText);
+
+    if (!parsed) {
+      // Fallback: build minimal structure and continue with analysis only
+      console.warn('JSON parse failed, using fallback structure. Raw:', jsonText);
+    }
+
+    setProgress(65, 'Generando análisis narrativo...');
+    const analysis = await callClaude(promptAnalysis, 3000);
+
+    hide('progressWrap');
+
+    const reportData = parsed
+      ? { ...parsed, analysis }
+      : {
+          title: `${typeLabels[type]} — ${sprint}`,
+          meta: `Sprint: ${sprint} · ${new Date().toLocaleDateString('es-CO')}`,
+          kpis: [],
+          charts: [],
+          analysis
+        };
+
+    rawReport = analysis;
+    renderReport(reportData);
+    await saveReport(reportData, type, sprint);
+    switchTab('report');
+    toast('✅ Reporte generado y guardado para el equipo');
+
+  } catch(err) {
+    hide('progressWrap');
+    toast('Error: ' + err.message, true);
+    console.error(err);
+  }
+  document.getElementById('genBtn').disabled = false;
+}
+
+function setProgress(pct, msg) {
+  document.getElementById('progBar').style.width = pct + '%';
+  document.getElementById('progMsg').textContent = msg;
+}
+
+// ─── RENDER REPORT ───────────────────────────────────
+const colorMap = {
+  accent:'#2d5be3', green:'#18b87a', orange:'#f59e0b', red:'#ef4444', purple:'#7c3aed'
+};
+const colorAlpha = (c,a) => colorMap[c] ? colorMap[c] + Math.round(a*255).toString(16).padStart(2,'0') : '#2d5be399';
+
+function renderReport(d) {
+  document.getElementById('rTitle').textContent = d.title || 'Reporte de Sprint';
+  document.getElementById('rMeta').textContent = d.meta || '';
+
+  // KPIS
+  const sg = document.getElementById('statGrid');
+  sg.innerHTML = (d.kpis||[]).map(k=>`
+    <div class="stat-card ${k.color||'blue'}">
+      <div class="sc-label">${k.label}</div>
+      <div class="sc-value">${k.value}</div>
+      <div class="sc-sub">${k.sub||''}</div>
+    </div>`).join('');
+
+  // CHARTS
+  chartInstances.forEach(c=>c.destroy());
+  chartInstances=[];
+  const cg = document.getElementById('chartGrid');
+  cg.innerHTML = '';
+
+  (d.charts||[]).forEach((ch,i) => {
+    const div = document.createElement('div');
+    div.className = 'chart-card';
+    div.innerHTML = `<h4>${ch.title}</h4><div class="chart-wrap"><canvas id="chart${i}"></canvas></div>`;
+    cg.appendChild(div);
+
+    const ctx = document.getElementById('chart'+i).getContext('2d');
+    const isPie = ch.type==='pie'||ch.type==='doughnut';
+
+    const datasets = (ch.datasets||[]).map((ds,j) => {
+      const colors = ['accent','green','orange','red','purple'];
+      const c = ds.color || colors[j%colors.length];
+      if (isPie) {
+        return {
+          label: ds.label,
+          data: ds.data,
+          backgroundColor: (ch.labels||[]).map((_,k)=>colorAlpha(colors[k%colors.length],.8)),
+          borderColor: (ch.labels||[]).map((_,k)=>colorMap[colors[k%colors.length]]||'#2d5be3'),
+          borderWidth:2
+        };
+      }
+      return {
+        label: ds.label,
+        data: ds.data,
+        backgroundColor: ch.type==='bar' ? colorAlpha(c,.15) : 'transparent',
+        borderColor: colorMap[c]||'#2d5be3',
+        borderWidth: 2,
+        fill: ch.type==='line',
+        tension: 0.4,
+        pointBackgroundColor: colorMap[c]||'#2d5be3',
+        pointRadius: 4
+      };
+    });
+
+    const inst = new Chart(ctx, {
+      type: ch.type||'bar',
+      data: { labels: ch.labels||[], datasets },
+      options: {
+        responsive:true, maintainAspectRatio:false,
+        plugins:{
+          legend:{ display: datasets.length>1||isPie, labels:{ font:{family:"'JetBrains Mono'"},color:'#4b5577',boxWidth:12 } }
+        },
+        scales: isPie ? {} : {
+          x:{ grid:{ color:'rgba(226,230,240,.6)' }, ticks:{ color:'#8b93b0', font:{family:"'JetBrains Mono'",size:11} } },
+          y:{ grid:{ color:'rgba(226,230,240,.6)' }, ticks:{ color:'#8b93b0', font:{family:"'JetBrains Mono'",size:11} } }
+        }
+      }
+    });
+    chartInstances.push(inst);
+  });
+
+  // ANALYSIS TEXT
+  let html = (d.analysis||'')
+    .replace(/^## (.+)$/gm,'<h2>$1</h2>')
+    .replace(/^### (.+)$/gm,'<h3>$1</h3>')
+    .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+    .replace(/^- (.+)$/gm,'<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/g,m=>`<ul>${m}</ul>`)
+    .replace(/^---$/gm,'<hr/>')
+    .replace(/\n\n/g,'\n');
+  document.getElementById('reportText').innerHTML = html;
+
+  show('reportContent');
+  hide('reportEmpty');
+}
+
+// ─── STORAGE ─────────────────────────────────────────
+async function saveReport(data, type, sprint) {
+  const key = 'report:' + Date.now();
+  const payload = JSON.stringify({ ...data, type, sprint, savedAt: new Date().toISOString() });
+  try { await window.storage.set(key, payload, true); } catch(e) { console.warn('Storage:', e); }
+}
+
+async function loadTeamReports() {
+  const list = document.getElementById('teamList');
+  try {
+    const result = await window.storage.list('report:', true);
+    const keys = result?.keys || [];
+    if (!keys.length) {
+      list.innerHTML = '<div class="empty"><div class="e-icon">📭</div><p>No hay reportes guardados aún.<br>Genera el primero desde <strong>Cargar datos</strong>.</p></div>';
+      return;
+    }
+    const reports = await Promise.all(keys.map(async k => {
+      try { const r = await window.storage.get(k, true); return r ? { key:k, ...JSON.parse(r.value) } : null; }
+      catch { return null; }
+    }));
+    const valid = reports.filter(Boolean).sort((a,b)=>new Date(b.savedAt)-new Date(a.savedAt));
+    list.innerHTML = '<div class="report-list">' + valid.map(r => `
+      <div class="report-item" onclick="loadStoredReport('${r.key}')">
+        <div class="ri-icon">📊</div>
+        <div class="ri-body">
+          <strong>${r.title||'Reporte'}</strong>
+          <span>${r.meta||''} · Sprint: ${r.sprint||'—'}</span>
+        </div>
+        <div class="ri-date">${formatDate(r.savedAt)}</div>
+      </div>`).join('') + '</div>';
+  } catch(e) {
+    list.innerHTML = '<div class="empty"><div class="e-icon">⚠️</div><p>Error al cargar reportes.</p></div>';
+  }
+}
+
+async function loadStoredReport(key) {
+  try {
+    const r = await window.storage.get(key, true);
+    if (!r) return toast('Reporte no encontrado', true);
+    const data = JSON.parse(r.value);
+    rawReport = data.analysis || '';
+    renderReport(data);
+    switchTab('report');
+  } catch(e) { toast('Error al cargar el reporte', true); }
+}
+
+// ─── UTILS ───────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  const idx = ['upload','report','team'].indexOf(name);
+  document.querySelectorAll('.tab')[idx]?.classList.add('active');
+  if (name==='team') loadTeamReports();
+}
+
+function copyReport() {
+  navigator.clipboard.writeText(rawReport).then(()=>toast('✅ Reporte copiado al portapapeles'));
+}
+
+function formatDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString('es-CO',{day:'2-digit',month:'short',year:'numeric'});
+}
+
+function show(id) { document.getElementById(id)?.classList.remove('hidden'); }
+function hide(id) { document.getElementById(id)?.classList.add('hidden'); }
+
+function toast(msg, err=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = err ? 'var(--red)' : 'var(--text)';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+let progTimer;
+function animateProgress(msgs) {
+  const bar=document.getElementById('progBar'), msg=document.getElementById('progMsg');
+  let s=0; bar.style.width='8%';
+  if(progTimer) clearInterval(progTimer);
+  progTimer=setInterval(()=>{
+    s++;
+    if(s<msgs.length){ bar.style.width=(8+s*22)+'%'; msg.textContent=msgs[s]; }
+    else{ bar.style.width='90%'; clearInterval(progTimer); }
+  },900);
+}
+</script>
+</body>
+</html>
